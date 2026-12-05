@@ -2,6 +2,10 @@
 
 Newest entries first. Records wire protocol changes, envelope schema evolution, and Fake Heart updates.
 
+## 2026-12-05 — The robot's reminders, as a capability
+
+- `HeartCapabilities.REMINDERS` (`reminders`): the robot holds the next 72 h of reminders and fires them on its own clock. Heart #15's gateway already publishes it in `cap.manifest`; the ID is named here so the app renders it as a known capability. The Fake Heart publishes it too, as it already fires reminders itself (P4.2).
+- No change for `local-voice` in `degraded` with a `note` (the gateway's "speaks, but does not listen yet"): `CapabilityStatus` already allows it. A test now carries that manifest through the codec.
 ## 2026-11-23 — Refused approvals are audited too (BRAIN_DECISIONS 30)
 
 - `AuditEvent` gains `approval_rejected` and `approval_unanswered`: a laptop action a human said no to, or nobody answered, is a row too, with the tool and arguments that were asked for. No new topic.

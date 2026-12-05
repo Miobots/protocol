@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  HeartCapabilities,
   Kind,
   MapCell,
   SequenceCounter,
@@ -12,6 +13,7 @@ import {
   encodeCells,
   isMapSnapshotPayload,
   newEnvelope,
+  type CapabilityManifestPayload,
   type MapSnapshotPayload,
 } from '../src/index.ts';
 
@@ -57,5 +59,20 @@ describe('New topics are bound to their payloads at compile time (P0.3)', () => 
     newEnvelope({ kind: Kind.EVT, topic: Topics.DIAG_FAULT, payload: { message: 'left encoder stopped' }, seq });
     // @ts-expect-error — a region needs an outline and to say whether a human has agreed
     newEnvelope({ kind: Kind.CMD, topic: Topics.REGION_UPSERT, payload: { region_id: 'kitchen' }, seq });
+  });
+});
+
+describe('Capability manifest, the robot half', () => {
+  it('names reminders, and carries a degraded capability with its note through the codec', () => {
+    assert.equal(HeartCapabilities.REMINDERS, 'reminders');
+    // What heart #15's gateway publishes while a speaker runs and nothing listens yet.
+    const payload: CapabilityManifestPayload = {
+      capabilities: {
+        [HeartCapabilities.REMINDERS]: { state: 'available' },
+        [HeartCapabilities.LOCAL_VOICE]: { state: 'degraded', note: 'speaks, but does not listen yet' },
+      },
+    };
+    const wire = encode(newEnvelope({ kind: Kind.EVT, topic: Topics.CAP_MANIFEST, payload, seq: new SequenceCounter() }));
+    assert.deepEqual(decode<typeof Topics.CAP_MANIFEST, CapabilityManifestPayload>(wire).payload, payload);
   });
 });
