@@ -1,0 +1,54 @@
+{
+  "description": "Valid ACK to reminder.upsert carrying the whole reminder view: rules, next due, firings",
+  "envelope": {
+    "msg_id": "01J6G7M8N9P0Q1R2S3T4U5W003",
+    "corr_id": "01J6G7M8N9P0Q1R2S3T4U5W002",
+    "t_mono_ns": "300003000000",
+    "t_wall_ms": 1796450403000,
+    "kind": "ACK",
+    "topic": "reminder.upsert",
+    "seq": 603,
+    "payload": {
+      "accepted": true,
+      "reminders": {
+        "reminders": [
+          {
+            "reminder_id": "01J6REM0000000000000000001",
+            "text": "Take your medicine",
+            "rule": {
+              "freq": "weekly",
+              "time": "09:00",
+              "days": [
+                "mon",
+                "thu"
+              ]
+            },
+            "tz": "Asia/Karachi",
+            "next_due_ms": 1796536800000
+          },
+          {
+            "reminder_id": "01J6REM0000000000000000002",
+            "text": "Call Ammi",
+            "rule": {
+              "freq": "once",
+              "date": "2026-12-05",
+              "time": "18:30"
+            },
+            "tz": "Asia/Karachi"
+          }
+        ],
+        "firings": [
+          {
+            "occurrence_id": "01J6REM0000000000000000001@2026-12-04T04:00Z",
+            "reminder_id": "01J6REM0000000000000000001",
+            "text": "Take your medicine",
+            "fired_at_ms": 1796364000000
+          }
+        ]
+      }
+    }
+  },
+  "expect": {
+    "parses": true
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "description": "obs.sighting whose capture_id is a number",
+  "envelope": {
+    "msg_id": "01J6G7M8N9P0Q1R2S3T4U5W016",
+    "corr_id": "01J6G7M8N9P0Q1R2S3T4U5W016",
+    "t_mono_ns": "300016000000",
+    "t_wall_ms": 1796450416000,
+    "kind": "EVT",
+    "topic": "obs.sighting",
+    "seq": 616,
+    "payload": {
+      "label": "keys",
+      "aliases": [],
+      "confidence": 0.5,
+      "pose": [
+        0,
+        0,
+        0
+      ],
+      "capture_id": 42
+    }
+  },
+  "expect": {
+    "parses": false,
+    "reason": "malformed",
+    "field": "payload"
+  }
+}
