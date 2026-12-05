@@ -4,7 +4,7 @@
  * reaches the Heart.
  */
 
-import { isNumber, isRecord, isText } from './guards.ts';
+import { isId, isNumber, isRecord, isText } from './guards.ts';
 
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
@@ -29,8 +29,10 @@ export interface Reminder {
   /**
    * Minted by whoever creates the reminder — the app mints a ULID — so a create that is retried,
    * or sent again after the app was offline, is the same reminder rather than a second one.
+   * {@link ID_PATTERN}: no `@`, because an occurrence id is `<reminder_id>@<due ms>`.
    */
   reminder_id: string;
+  /** What the robot says. 1 to {@link REMINDER_TEXT_MAX} characters once trimmed; never only whitespace. */
   text: string;
   rule: ReminderRule;
   /** IANA zone, `"Asia/Karachi"`. The Brain refuses a zone it does not know (`reason: "unknown_tz"`). */
@@ -86,7 +88,16 @@ export interface ReminderSnoozePayload {
  */
 export type ReminderSnapshotPayload = ReminderView;
 
+/** The longest reminder `text`, in UTF-16 code units (`String.length`) after `trim()`. */
+export const REMINDER_TEXT_MAX = 200;
+
 const WEEKDAY_SET = new Set<unknown>(WEEKDAYS);
+
+export function isReminderText(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const length = value.trim().length;
+  return length >= 1 && length <= REMINDER_TEXT_MAX;
+}
 
 function isTime(value: unknown): boolean {
   return typeof value === 'string' && LOCAL_TIME_PATTERN.test(value);
@@ -115,8 +126,8 @@ export function isReminderRule(value: unknown): value is ReminderRule {
 export function isReminder(value: unknown): value is Reminder {
   return (
     isRecord(value) &&
-    isText(value.reminder_id) &&
-    isText(value.text) &&
+    isId(value.reminder_id) &&
+    isReminderText(value.text) &&
     isReminderRule(value.rule) &&
     isText(value.tz)
   );
@@ -142,7 +153,7 @@ export function isReminderListPayload(value: unknown): value is ReminderListPayl
 }
 
 export function isReminderDeletePayload(value: unknown): value is ReminderDeletePayload {
-  return isRecord(value) && isText(value.reminder_id);
+  return isRecord(value) && isId(value.reminder_id);
 }
 
 export function isReminderSnoozePayload(value: unknown): value is ReminderSnoozePayload {

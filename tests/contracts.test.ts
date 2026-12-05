@@ -9,8 +9,10 @@ import {
   Topics,
   decode,
   encode,
+  isCapturePayload,
   isDevicesPayload,
   isLiveView,
+  isReminder,
   isReminderRule,
   isReminderView,
   liveViewUrl,
@@ -73,6 +75,21 @@ describe('reminders from the app (S3.1)', () => {
     rejects(Kind.EVT, Topics.REMINDER_SNAPSHOT, { reminders: [] });
   });
 
+  it('take ids that are safe as keys and path segments, and text the robot can say', () => {
+    const reminder = { reminder_id: 'rem-1a2b3c4d', text: 'medicine', rule: { freq: 'daily', time: '09:00' }, tz: 'Asia/Karachi' };
+    assert.ok(isReminder(reminder));
+    assert.ok(isReminder({ ...reminder, reminder_id: 'x'.repeat(64) }));
+    assert.ok(isReminder({ ...reminder, text: `  ${'a'.repeat(200)}  ` }), 'trimmed before counting');
+    for (const id of ['a/b', '', 'x'.repeat(65), 'x y', 'r1@1796450400000', 42]) {
+      rejects(Kind.CMD, Topics.REMINDER_UPSERT, { ...reminder, reminder_id: id });
+      rejects(Kind.CMD, Topics.REMINDER_DELETE, { reminder_id: id });
+    }
+    for (const text of ['', '   ', '\n\t', 'a'.repeat(201), 7]) {
+      rejects(Kind.CMD, Topics.REMINDER_UPSERT, { ...reminder, text });
+    }
+    rejects(Kind.EVT, Topics.REMINDER_SNAPSHOT, { reminders: [{ ...reminder, reminder_id: 'a/b' }], firings: [] });
+  });
+
   it('carry the view on the ACK, and never queue the snapshot', () => {
     const view = {
       reminders: [{ reminder_id: 'r1', text: 'medicine', rule: { freq: 'daily', time: '09:00' }, tz: 'Asia/Karachi', next_due_ms: 1 }],
@@ -115,6 +132,15 @@ describe('docking and patrol (S4)', () => {
     assert.equal(queuesInOutbox(Kind.EVT, Topics.DOCK_FEEDBACK), false);
     assert.equal(queuesInOutbox(Kind.EVT, Topics.PATROL_FEEDBACK), false);
     assert.equal(queuesInOutbox(Kind.EVT, Topics.OBS_CAPTURE), true);
+  });
+
+  it('take a capture id of up to 64 URL-safe characters and nothing else', () => {
+    const image = { bytes: 1, mime: 'image/jpeg', sha256: 'a'.repeat(64), width: 1, height: 1 };
+    const capture = { capture_id: 'x'.repeat(64), pose: [0, 0, 0], image };
+    assert.ok(isCapturePayload(capture));
+    for (const capture_id of ['a/b', '', 'x'.repeat(65), 'x y', '../x']) {
+      assert.equal(isCapturePayload({ ...capture, capture_id }), false, capture_id);
+    }
   });
 
   it('refuse a waypoint that is both a region and a pose', () => {

@@ -3,16 +3,32 @@
  * accepted or refused, progress follows as `*.feedback` (never queued) and the end as `*.result`
  * (queued), all on the command's `corr_id`.
  *
+ * **Two legs.** An app sends `dock.start`, `dock.undock`, `patrol.start` and `patrol.stop` to the
+ * Brain, which decides and sends its own command to the Heart; the Brain relays every
+ * `dock.feedback`, `dock.result`, `patrol.feedback` and `patrol.result` from the Heart on to the
+ * apps. Same topics and payloads on both legs:
+ *
+ * ```
+ * Synapse → Brain   CMD dock.* / patrol.start / patrol.stop
+ * Brain   → Heart   CMD the same, its own corr_id and idem_key
+ * Heart   → Brain   EVT dock.feedback / dock.result / patrol.feedback / patrol.result
+ * Brain   → Synapse EVT relayed unchanged
+ * ```
+ *
  * **The robot docks on its own authority** (UC-2, BRAIN_SPEC R10): when its battery crosses its own
  * threshold it docks without asking, and reports that run with `trigger: "low_battery"` on a fresh
  * `corr_id`. Any goal or patrol it gives up for that ends with `reason: "low_battery"`.
  */
 
-import { isPose, isRecord, isText, type Pose } from './guards.ts';
+import { isId, isPose, isRecord, isText, type Pose } from './guards.ts';
 
-/** `dock.start` — Brain → Heart: go and dock now. */
+/**
+ * `dock.start` — Synapse → Brain → Heart: go and dock now. A refusal's `reason`, as the Heart sends
+ * it: `active_fault` (with `details.code`), `docking_unavailable`, `dock_busy`, `already_docked`,
+ * `no_dock`, `unavailable`, `refused`, or `unsupported` from a gateway without docking.
+ */
 export type DockStartPayload = Record<string, never>;
-/** `dock.undock` — Brain → Heart: leave the dock. */
+/** `dock.undock` — Synapse → Brain → Heart: leave the dock. Refusals as `dock.start`, plus `not_docked`. */
 export type DockUndockPayload = Record<string, never>;
 
 export type DockAction = 'dock' | 'undock';
@@ -24,7 +40,7 @@ export type DockTrigger = 'command' | 'low_battery';
  */
 export type DockPhase = 'navigating' | 'approaching' | 'retrying' | 'undocking';
 
-/** `dock.feedback` — Heart → Brain, progress. Superseded by the next one and then by `dock.result`. */
+/** `dock.feedback` — Heart → Brain → Synapse, progress. Superseded by the next one and then by `dock.result`. */
 export interface DockFeedbackPayload {
   action: DockAction;
   trigger: DockTrigger;
@@ -34,7 +50,7 @@ export interface DockFeedbackPayload {
 }
 
 /**
- * `dock.result` — Heart → Brain, terminal. A dock succeeds only once charging current is seen.
+ * `dock.result` — Heart → Brain → Synapse, terminal. A dock succeeds only once charging current is seen.
  * On failure the robot has already said so aloud (UC-2: never stall silently) and, where it has
  * one, names the `obs.capture` of where it stopped.
  */
@@ -43,10 +59,14 @@ export interface DockResultPayload {
   trigger: DockTrigger;
   success: boolean;
   attempts: number;
-  /** A code on failure: `DOCK_NOT_FOUND`, `DOCK_BLOCKED`, `NO_CHARGE_CURRENT`, `CANCELLED`. */
+  /**
+   * A code on failure: `DOCK_NOT_FOUND`, `DOCK_BLOCKED`, `NO_CHARGE_CURRENT`, `DOCK_FAILED` (any
+   * other give-up), `UNDOCK_FAILED`, `CANCELLED`. A new code is a string, not a breaking change.
+   */
   reason?: string;
   /** Where it ended. */
   pose?: Pose;
+  /** The `obs.capture` of where it stopped; same id rule as there. */
   capture_id?: string;
 }
 
@@ -54,8 +74,12 @@ export interface DockResultPayload {
 export type PatrolWaypoint = { region: string } | { pose: Pose };
 
 /**
- * `patrol.start` — Brain → Heart. The Brain owns the schedule and sends this when a patrol is due;
- * the robot only walks the route. A second start replaces a running patrol.
+ * `patrol.start` — Synapse → Brain → Heart. The Brain owns the schedule and sends this when a
+ * patrol is due, or relays an app's; the robot only walks the route. A second start replaces a
+ * running patrol (that one ends `reason: "replaced"`). A refusal's `reason`: `active_fault`,
+ * `unknown_region` (with `details.region`), `pose_waypoints_unsupported` (the Heart walks named
+ * regions only, for now), `invalid_patrol_payload`, `patrol_unavailable`, `navigation_unavailable`,
+ * `navigation_goal_active`, `docking`, `docked`, `low_battery`, `patrol_active`, `refused`.
  */
 export interface PatrolStartPayload {
   patrol_id: string;
@@ -64,12 +88,15 @@ export interface PatrolStartPayload {
   laps?: number;
 }
 
-/** `patrol.stop` — Brain → Heart. Ends with a `patrol.result`, `reason: "stopped"`. */
+/**
+ * `patrol.stop` — Synapse → Brain → Heart. Ends with a `patrol.result`, `reason: "stopped"`;
+ * refused with `patrol_not_found` when that patrol is not the one running.
+ */
 export interface PatrolStopPayload {
   patrol_id: string;
 }
 
-/** `patrol.feedback` — Heart → Brain, on reaching each waypoint. */
+/** `patrol.feedback` — Heart → Brain → Synapse, on reaching each waypoint. */
 export interface PatrolFeedbackPayload {
   patrol_id: string;
   /** From 1. */
@@ -78,14 +105,17 @@ export interface PatrolFeedbackPayload {
   waypoint_index: number;
 }
 
-/** `patrol.result` — Heart → Brain, terminal. */
+/** `patrol.result` — Heart → Brain → Synapse, terminal. */
 export interface PatrolResultPayload {
   patrol_id: string;
   /** Every lap of every waypoint was reached. */
   success: boolean;
   laps_done: number;
   waypoints_reached: number;
-  /** A code when it did not finish: `stopped`, `low_battery`, `blocked`, `fault`. */
+  /**
+   * A code when it did not finish: `stopped`, `replaced`, `low_battery`, `docking` (gave way to a
+   * dock run), `blocked` (a waypoint was missed), `fault`.
+   */
   reason?: string;
 }
 
@@ -118,7 +148,7 @@ export function isDockResultPayload(value: unknown): value is DockResultPayload 
     count(value.attempts) &&
     (value.reason === undefined || isText(value.reason)) &&
     (value.pose === undefined || isPose(value.pose)) &&
-    (value.capture_id === undefined || isText(value.capture_id))
+    (value.capture_id === undefined || isId(value.capture_id))
   );
 }
 

@@ -14,6 +14,12 @@
  *
  * WebRTC (B8.4) reuses the same `view.grant` ticket to authorise its signalling; only what the
  * Heart's ACK points at changes.
+ *
+ * **What the ticket does not protect, in v1.** The stream is plain `http` on the LAN and the ticket
+ * rides in its query, so anyone sniffing the same Wi-Fi can read the ticket and open the stream for
+ * the rest of its 10-minute life (a new stream replaces the old one, so the app would notice, but
+ * only then). LAN-only, v1, accepted for the demo; the fix is WebRTC (B8.4, encrypted by DTLS) or
+ * an `https` stream, not a longer ticket.
  */
 
 import { isNumber, isRecord, isText } from './guards.ts';

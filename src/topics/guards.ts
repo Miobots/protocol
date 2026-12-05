@@ -8,6 +8,16 @@ export function isText(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
+/**
+ * An identifier minted by one side and used by another as a path segment or a key: a ULID, a
+ * `rem-…` id. 1 to 64 of `A–Z a–z 0–9 _ -`, nothing else — no `/`, no space, no `@`.
+ */
+export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+export function isId(value: unknown): value is string {
+  return typeof value === 'string' && ID_PATTERN.test(value);
+}
+
 export function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }

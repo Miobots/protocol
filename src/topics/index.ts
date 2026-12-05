@@ -126,6 +126,7 @@ export * from './view.ts';
 export * from './dock.ts';
 export * from './alert.ts';
 export type { Polygon, Pose } from './guards.ts';
+export { ID_PATTERN, isId } from './guards.ts';
 export type * from './registry.ts';
 
 /**
