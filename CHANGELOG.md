@@ -2,6 +2,32 @@
 
 Newest entries first. Records wire protocol changes, envelope schema evolution, and Fake Heart updates.
 
+## 2026-12-05 — Contracts for S3 and S4: reminders from the app, live view, captures, docking, patrol, alerts, desktop-approval switch
+
+Nineteen topics, each with a payload type, a guard in `PayloadGuards`, a `TopicKind` and conformance vectors. Every new `EVT` has a case in `conformance/outbox.json`.
+
+- **Reminders from the app (S3.1)** — Synapse → Brain CMDs `reminder.list`, `reminder.upsert` (create or replace whole), `reminder.delete`, `reminder.snooze` (`occurrence_id`, 1–1440 `minutes`). Every one of their ACKs carries `reminders`: a `ReminderView` of every reminder (`reminder_id`, `text`, `rule`, `tz`, `next_due_ms`) and the recent firings (`occurrence_id`, `reminder_id`, `text`, `fired_at_ms`). Brain → Synapse EVT `reminder.snapshot` carries the same view on app connect, after any change and after each firing; never queued. `ReminderRule` is `once` (date + time), `daily`, `weekdays` (Mon–Fri) or `weekly` (`days`: `mon`…`sun`), all with local `HH:MM` in the reminder's IANA `tz`. `sched.window` / `sched.fired` are unchanged: the robot still never sees a rule.
+- **Live camera view (SIM.H7, UC-5)** — Synapse → Brain CMD `view.request` (`{}`); Brain → Heart CMD `view.grant` (`ticket`, `app_id`, `expires_at`). The Heart's ACK carries `stream_url`; the Brain's ACK to the app carries `view` (`url`, `ticket`, `expires_at`). The app opens `GET <url>?ticket=<ticket>` (`liveViewUrl()`), MJPEG over HTTP on the LAN. WebRTC (B8.4) will reuse the same ticket.
+- **Captures (P3.4, HEART_DECISIONS 46, BRAIN_DECISIONS 25)** — Heart → Brain EVT `obs.capture` (`capture_id`, `pose`, `region_id?`, `image`: `bytes`, `mime`, `sha256`, `width`, `height`); queued. The bytes go `PUT /v1/captures/<capture_id>` on the Brain's origin with the robot's own token (`CaptureUpload`), after the event's `sys.receipt`. `obs.sighting` gains optional `capture_id`.
+- **Docking and patrol (S4, UC-2)** — Brain → Heart CMDs `dock.start`, `dock.undock` (`{}`), `patrol.start` (`patrol_id`, `waypoints` of `{region}` or `{pose}`, `laps?`), `patrol.stop` (`patrol_id`). Heart → Brain EVTs `dock.feedback` / `patrol.feedback` (never queued) and `dock.result` / `patrol.result` (queued), on the command's `corr_id`.
+- **Alerts (B8.3, S4.1, R8)** — Brain → Synapse EVT `alert.update` (`alert_id`, `severity` info/warning/critical, `code`, `text`, `at_ms`, `count`, `dedupe_key`, `capture_id?`, `acked_at_ms?`); never queued. Synapse → Brain CMD `alert.ack` (`alert_id`). `AlertCodes`: `TIP_OVER`, `LOW_BATTERY`, `DOCK_FAILED`, `REMINDER_MISSED`.
+- **Desktop-approval switch** — Synapse → Brain CMD `sys.desktop_approval` (`device_id`, `enabled`). `PairedDevice` on `sys.devices` gains optional `desktop_approval`.
+- `HeartCapabilities` gains `patrol` and `camera-view`. `AckPayload` gains `reminders`, `stream_url` and `view`.
+- 27 valid and 9 invalid envelope vectors; `tests/contracts.test.ts`.
+
+### Decisions beyond the specs
+
+- **The app learns of reminder changes and firings from a pushed snapshot** (`reminder.snapshot`), not by polling `reminder.list` — the same replace-don't-patch shape as `sched.window` and `sys.devices`.
+- **Whoever creates a reminder mints its `reminder_id`** (the app mints a ULID), so a create retried after the app was offline is the same reminder, and create and edit are one topic.
+- **A firing carries a copy of the reminder's text**, so it still reads right after the reminder is deleted (R7: a firing is never erased).
+- **The view ticket goes in the query (`?ticket=`), not a header**: an MJPEG `<img>` cannot set headers. It lasts 10 minutes as the Brain mints it, may re-open its stream after a blip, holds one stream at a time, and the Heart closes the stream at `expires_at`. v1 is LAN only; the relayed path stays open, as for teleop.
+- **Capture bytes authenticate with the robot's own device token**, not a per-upload ticket: the robot already holds a Brain-issued token, and the Brain accepts only a `capture_id` it has been told about. Capture time is the envelope's `t_wall_ms`, as for `sched.fired`.
+- **Low-battery auto-dock is reported**, as a `dock.feedback` / `dock.result` run with `trigger: "low_battery"` on the robot's own `corr_id`; a goal or patrol given up for it ends with `reason: "low_battery"`. The Brain still never decides when to dock (R10).
+- **The patrol schedule is the Brain's**; the robot only walks a route it is sent. Patrol on a schedule therefore stops with the Brain gone.
+- **Alerts are state, not a stream**: `alert.update` replaces earlier copies by `alert_id`, a repeat raises `count`, an acknowledgement is broadcast as `acked_at_ms`, and every unacknowledged alert is re-sent on app connect.
+- **A laptop's `desktop-approval` claim is ignored unless a human switched it on from the phone, and a laptop is only asked about calls that run on itself.**
+- **Synapse ↔ Brain topics have no invalid vectors in `conformance/`**: the Rust gateway never receives them and accepts unknown topics by kind. Their rejections are pinned in `tests/contracts.test.ts` through the same codec. Every Heart-facing topic has both.
+
 ## 2026-12-05 — The robot's reminders, as a capability
 
 - `HeartCapabilities.REMINDERS` (`reminders`): the robot holds the next 72 h of reminders and fires them on its own clock. Heart #15's gateway already publishes it in `cap.manifest`; the ID is named here so the app renders it as a known capability. The Fake Heart publishes it too, as it already fires reminders itself (P4.2).
