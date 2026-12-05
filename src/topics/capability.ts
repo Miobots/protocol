@@ -19,7 +19,8 @@ export interface CapabilityStatus {
 }
 
 /**
- * The robot's half — "driving, docking, recording, local voice, its own health" (TASKS.md S1.2).
+ * The robot's half — "driving, docking, recording, local voice, its own health" (TASKS.md S1.2),
+ * plus the reminders it holds.
  */
 export const HeartCapabilities = {
   DRIVING: 'driving',
@@ -27,6 +28,11 @@ export const HeartCapabilities = {
   RECORDING: 'recording',
   LOCAL_VOICE: 'local-voice',
   ROBOT_HEALTH: 'robot-health',
+  /**
+   * The robot holds the next 72 h of reminders and fires them on its own clock, so they still
+   * fire with the Brain gone (P4.2).
+   */
+  REMINDERS: 'reminders',
 } as const;
 
 /**

@@ -544,6 +544,7 @@ function publishCapabilities(): void {
           note: 'offline — simple phrasing only',
         },
         [HeartCapabilities.ROBOT_HEALTH]: { state: 'available' },
+        [HeartCapabilities.REMINDERS]: { state: 'available' },
       },
     },
   });

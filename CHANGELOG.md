@@ -2,6 +2,11 @@
 
 Newest entries first. Records wire protocol changes, envelope schema evolution, and Fake Heart updates.
 
+## 2026-12-05 — The robot's reminders, as a capability
+
+- `HeartCapabilities.REMINDERS` (`reminders`): the robot holds the next 72 h of reminders and fires them on its own clock. Heart #15's gateway already publishes it in `cap.manifest`; the ID is named here so the app renders it as a known capability. The Fake Heart publishes it too, as it already fires reminders itself (P4.2).
+- No change for `local-voice` in `degraded` with a `note` (the gateway's "speaks, but does not listen yet"): `CapabilityStatus` already allows it. A test now carries that manifest through the codec.
+
 ## 2026-11-23 — Which messages wait in an outbox, as a shared vector (H3.2)
 
 - `conformance/outbox.json`: one case per `EVT` topic, plus one per other kind, saying whether it waits in a durable outbox. `queuesInOutbox` is tested against it, and so is the Rust gateway, so the robot can never store an event the Brain will not confirm.
