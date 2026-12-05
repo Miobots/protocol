@@ -23,6 +23,7 @@ Nineteen topics, each with a payload type, a guard in `PayloadGuards`, a `TopicK
 - **Reason codes match what the Heart sends** (heart #22): `dock.result` adds `DOCK_FAILED` and `UNDOCK_FAILED`; `patrol.result` adds `replaced` and `docking`; the ACK refusals for `dock.*` and `patrol.*` (`pose_waypoints_unsupported`, `docking`, …) are listed in `dock.ts`.
 - **The app↔Brain leg of `dock.*` and `patrol.*` is documented**: apps send the commands to the Brain, and the Brain relays the feedback and results to them.
 - 24 invalid vectors for the Heart-visible rules that lacked one, and 2 valid ones written `2.0`.
+- **More of Heart #22's codes, documented only** (every `reason` is free text in the guards, so no shape changed): `patrol.result` `cancelled` and `navigation_unavailable`; `battery_critical` refusing `dock.*`, `patrol.start` and `nav.goto`; the full `nav.goto` refusal list (`docking`, `docked`, `navigation_rejected`, …) in `nav.ts`; `diag.fault` `BATTERY_LOW` (warning) and `BATTERY_CRITICAL` (error), subsystem `power`.
 
 ### Decisions beyond the specs
 

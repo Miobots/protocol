@@ -24,8 +24,10 @@ import { isId, isPose, isRecord, isText, type Pose } from './guards.ts';
 
 /**
  * `dock.start` — Synapse → Brain → Heart: go and dock now. A refusal's `reason`, as the Heart sends
- * it: `active_fault` (with `details.code`), `docking_unavailable`, `dock_busy`, `already_docked`,
- * `no_dock`, `unavailable`, `refused`, or `unsupported` from a gateway without docking.
+ * it: `active_fault` (with `details.code`), `battery_critical` (the robot holds every motion),
+ * `docking_unavailable`, `dock_busy`, `already_docked`, `no_dock`, `unavailable`, `refused`, or
+ * `unsupported` from a gateway without docking. Free text in the guard: a new code is not a
+ * breaking change.
  */
 export type DockStartPayload = Record<string, never>;
 /** `dock.undock` — Synapse → Brain → Heart: leave the dock. Refusals as `dock.start`, plus `not_docked`. */
@@ -79,7 +81,8 @@ export type PatrolWaypoint = { region: string } | { pose: Pose };
  * running patrol (that one ends `reason: "replaced"`). A refusal's `reason`: `active_fault`,
  * `unknown_region` (with `details.region`), `pose_waypoints_unsupported` (the Heart walks named
  * regions only, for now), `invalid_patrol_payload`, `patrol_unavailable`, `navigation_unavailable`,
- * `navigation_goal_active`, `docking`, `docked`, `low_battery`, `patrol_active`, `refused`.
+ * `navigation_goal_active`, `battery_critical`, `docking`, `docked`, `low_battery`, `patrol_active`,
+ * `refused`.
  */
 export interface PatrolStartPayload {
   patrol_id: string;
@@ -114,7 +117,8 @@ export interface PatrolResultPayload {
   waypoints_reached: number;
   /**
    * A code when it did not finish: `stopped`, `replaced`, `low_battery`, `docking` (gave way to a
-   * dock run), `blocked` (a waypoint was missed), `fault`.
+   * dock run), `blocked` (a waypoint was missed), `fault`, `cancelled`, `navigation_unavailable`
+   * (navigation failed under it).
    */
   reason?: string;
 }
