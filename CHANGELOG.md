@@ -2,6 +2,10 @@
 
 Newest entries first. Records wire protocol changes, envelope schema evolution, and Fake Heart updates.
 
+## 2026-11-23 — Refused approvals are audited too (BRAIN_DECISIONS 30)
+
+- `AuditEvent` gains `approval_rejected` and `approval_unanswered`: a laptop action a human said no to, or nobody answered, is a row too, with the tool and arguments that were asked for. No new topic.
+
 ## 2026-11-23 — Which messages wait in an outbox, as a shared vector (H3.2)
 
 - `conformance/outbox.json`: one case per `EVT` topic, plus one per other kind, saying whether it waits in a durable outbox. `queuesInOutbox` is tested against it, and so is the Rust gateway, so the robot can never store an event the Brain will not confirm.
