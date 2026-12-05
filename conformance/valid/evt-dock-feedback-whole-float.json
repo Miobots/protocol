@@ -1,0 +1,22 @@
+{
+  "description": "Valid dock.feedback whose attempt is written 2.0: JSON.parse cannot tell it from 2, so neither side may",
+  "raw": "{\"msg_id\":\"01J6G7M8N9P0Q1R2S3T4U5Y025\",\"corr_id\":\"01J6G7M8N9P0Q1R2S3T4U5W017\",\"t_mono_ns\":\"300019000000\",\"t_wall_ms\":1796450419000,\"kind\":\"EVT\",\"topic\":\"dock.feedback\",\"seq\":725,\"payload\":{\"action\":\"dock\",\"trigger\":\"command\",\"phase\":\"retrying\",\"attempt\":2.0}}",
+  "envelope": {
+    "msg_id": "01J6G7M8N9P0Q1R2S3T4U5Y025",
+    "corr_id": "01J6G7M8N9P0Q1R2S3T4U5W017",
+    "t_mono_ns": "300019000000",
+    "t_wall_ms": 1796450419000,
+    "kind": "EVT",
+    "topic": "dock.feedback",
+    "seq": 725,
+    "payload": {
+      "action": "dock",
+      "trigger": "command",
+      "phase": "retrying",
+      "attempt": 2
+    }
+  },
+  "expect": {
+    "parses": true
+  }
+}
