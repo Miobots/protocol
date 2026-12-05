@@ -7,9 +7,27 @@ import { isFaultPayload } from './diag.ts';
 import { isMapSnapshotPayload, isRegionConfirmPayload, isRegionPayload, isZonePayload } from './map.ts';
 import { isBatteryPayload, isPosePayload } from './state.ts';
 import { validateMCPNotification, validateMCPRequest, validateMCPResponse } from './mcp.ts';
-import { isSightingPayload } from './obs.ts';
+import { isCapturePayload, isSightingPayload } from './obs.ts';
+import {
+  isReminder,
+  isReminderDeletePayload,
+  isReminderListPayload,
+  isReminderSnoozePayload,
+  isReminderView,
+} from './reminder.ts';
+import { isViewGrantPayload, isViewRequestPayload } from './view.ts';
+import {
+  isDockCommandPayload,
+  isDockFeedbackPayload,
+  isDockResultPayload,
+  isPatrolFeedbackPayload,
+  isPatrolResultPayload,
+  isPatrolStartPayload,
+  isPatrolStopPayload,
+} from './dock.ts';
+import { isAlertAckPayload, isAlertPayload } from './alert.ts';
 import { isSchedFiredPayload, isSchedWindowPayload } from './sched.ts';
-import { isApprovalPayload, isErrorPayload, isKillSwitchPayload } from './sys.ts';
+import { isApprovalPayload, isDesktopApprovalPayload, isErrorPayload, isKillSwitchPayload } from './sys.ts';
 
 export const Topics = {
   // System Lifecycle & Authentication
@@ -30,6 +48,7 @@ export const Topics = {
   SYS_DEVICES: 'sys.devices',
   SYS_PUSH_TOKEN: 'sys.push_token',
   SYS_AUDIT: 'sys.audit',
+  SYS_DESKTOP_APPROVAL: 'sys.desktop_approval',
 
   // Voice Interaction
   VOICE_SPEAK: 'voice.speak',
@@ -50,7 +69,33 @@ export const Topics = {
 
   // What the robot saw, and what went wrong
   OBS_SIGHTING: 'obs.sighting',
+  OBS_CAPTURE: 'obs.capture',
   DIAG_FAULT: 'diag.fault',
+
+  // Reminders from the app (S3.1) — Synapse ↔ Brain; the robot keeps seeing only sched.*
+  REMINDER_LIST: 'reminder.list',
+  REMINDER_UPSERT: 'reminder.upsert',
+  REMINDER_DELETE: 'reminder.delete',
+  REMINDER_SNOOZE: 'reminder.snooze',
+  REMINDER_SNAPSHOT: 'reminder.snapshot',
+
+  // Live camera view (SIM.H7) — the stream itself is outside the envelope
+  VIEW_REQUEST: 'view.request',
+  VIEW_GRANT: 'view.grant',
+
+  // Docking and patrol (S4)
+  DOCK_START: 'dock.start',
+  DOCK_UNDOCK: 'dock.undock',
+  DOCK_FEEDBACK: 'dock.feedback',
+  DOCK_RESULT: 'dock.result',
+  PATROL_START: 'patrol.start',
+  PATROL_STOP: 'patrol.stop',
+  PATROL_FEEDBACK: 'patrol.feedback',
+  PATROL_RESULT: 'patrol.result',
+
+  // Alerts (S4) — Brain ↔ Synapse
+  ALERT_UPDATE: 'alert.update',
+  ALERT_ACK: 'alert.ack',
 
   // Map, rooms and no-go zones
   MAP_SNAPSHOT: 'map.snapshot',
@@ -76,6 +121,10 @@ export * from './obs.ts';
 export * from './diag.ts';
 export * from './map.ts';
 export * from './mcp.ts';
+export * from './reminder.ts';
+export * from './view.ts';
+export * from './dock.ts';
+export * from './alert.ts';
 export type { Polygon, Pose } from './guards.ts';
 export type * from './registry.ts';
 
@@ -97,6 +146,7 @@ export const TopicKind: Record<TopicName, Kind> = {
   'sys.devices': Kind.EVT,
   'sys.push_token': Kind.CMD,
   'sys.audit': Kind.CMD,
+  'sys.desktop_approval': Kind.CMD,
   'voice.speak': Kind.CMD,
   'nav.goto': Kind.CMD,
   'nav.cancel': Kind.CMD,
@@ -107,7 +157,25 @@ export const TopicKind: Record<TopicName, Kind> = {
   'sched.window': Kind.CMD,
   'sched.fired': Kind.EVT,
   'obs.sighting': Kind.EVT,
+  'obs.capture': Kind.EVT,
   'diag.fault': Kind.EVT,
+  'reminder.list': Kind.CMD,
+  'reminder.upsert': Kind.CMD,
+  'reminder.delete': Kind.CMD,
+  'reminder.snooze': Kind.CMD,
+  'reminder.snapshot': Kind.EVT,
+  'view.request': Kind.CMD,
+  'view.grant': Kind.CMD,
+  'dock.start': Kind.CMD,
+  'dock.undock': Kind.CMD,
+  'dock.feedback': Kind.EVT,
+  'dock.result': Kind.EVT,
+  'patrol.start': Kind.CMD,
+  'patrol.stop': Kind.CMD,
+  'patrol.feedback': Kind.EVT,
+  'patrol.result': Kind.EVT,
+  'alert.update': Kind.EVT,
+  'alert.ack': Kind.CMD,
   // The current map replaces the last one outright, so a queued copy is only ever stale.
   'map.snapshot': Kind.TELEM,
   'region.upsert': Kind.CMD,
@@ -133,6 +201,7 @@ export const TopicAllowedKinds: Record<TopicName, readonly Kind[]> = {
   'sys.devices': [Kind.EVT],
   'sys.push_token': [Kind.CMD],
   'sys.audit': [Kind.CMD],
+  'sys.desktop_approval': [Kind.CMD],
   'voice.speak': [Kind.CMD],
   'nav.goto': [Kind.CMD],
   'nav.cancel': [Kind.CMD],
@@ -143,7 +212,25 @@ export const TopicAllowedKinds: Record<TopicName, readonly Kind[]> = {
   'sched.window': [Kind.CMD],
   'sched.fired': [Kind.EVT],
   'obs.sighting': [Kind.EVT],
+  'obs.capture': [Kind.EVT],
   'diag.fault': [Kind.EVT],
+  'reminder.list': [Kind.CMD],
+  'reminder.upsert': [Kind.CMD],
+  'reminder.delete': [Kind.CMD],
+  'reminder.snooze': [Kind.CMD],
+  'reminder.snapshot': [Kind.EVT],
+  'view.request': [Kind.CMD],
+  'view.grant': [Kind.CMD],
+  'dock.start': [Kind.CMD],
+  'dock.undock': [Kind.CMD],
+  'dock.feedback': [Kind.EVT],
+  'dock.result': [Kind.EVT],
+  'patrol.start': [Kind.CMD],
+  'patrol.stop': [Kind.CMD],
+  'patrol.feedback': [Kind.EVT],
+  'patrol.result': [Kind.EVT],
+  'alert.update': [Kind.EVT],
+  'alert.ack': [Kind.CMD],
   'map.snapshot': [Kind.TELEM],
   'region.upsert': [Kind.CMD],
   'region.confirm': [Kind.CMD],
@@ -168,7 +255,26 @@ export const PayloadGuards: Partial<Record<TopicName, (payload: unknown) => bool
   'sched.window': isSchedWindowPayload,
   'sched.fired': isSchedFiredPayload,
   'obs.sighting': isSightingPayload,
+  'obs.capture': isCapturePayload,
   'diag.fault': isFaultPayload,
+  'sys.desktop_approval': isDesktopApprovalPayload,
+  'reminder.list': isReminderListPayload,
+  'reminder.upsert': isReminder,
+  'reminder.delete': isReminderDeletePayload,
+  'reminder.snooze': isReminderSnoozePayload,
+  'reminder.snapshot': isReminderView,
+  'view.request': isViewRequestPayload,
+  'view.grant': isViewGrantPayload,
+  'dock.start': isDockCommandPayload,
+  'dock.undock': isDockCommandPayload,
+  'dock.feedback': isDockFeedbackPayload,
+  'dock.result': isDockResultPayload,
+  'patrol.start': isPatrolStartPayload,
+  'patrol.stop': isPatrolStopPayload,
+  'patrol.feedback': isPatrolFeedbackPayload,
+  'patrol.result': isPatrolResultPayload,
+  'alert.update': isAlertPayload,
+  'alert.ack': isAlertAckPayload,
   'map.snapshot': isMapSnapshotPayload,
   'state.pose': isPosePayload,
   'state.battery': isBatteryPayload,
@@ -192,6 +298,11 @@ const NEVER_QUEUED: ReadonlySet<string> = new Set<TopicName>([
   'cap.manifest',
   'sys.devices',
   'nav.feedback',
+  'dock.feedback',
+  'patrol.feedback',
+  // Brain → app snapshots: the newest is re-sent on every app connect (unacknowledged alerts too).
+  'reminder.snapshot',
+  'alert.update',
   'mcp.response',
   'mcp.notification',
 ]);

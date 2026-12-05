@@ -19,7 +19,8 @@ import type {
   HelloPayload,
   KillSwitchPayload,
   ReceiptPayload,
-  WelcomePayload, PairConfirmPayload, PairPayload, DevicesPayload, PushTokenPayload, AuditRequestPayload } from './sys.ts';
+  WelcomePayload, PairConfirmPayload, PairPayload, DevicesPayload, PushTokenPayload, AuditRequestPayload,
+  DesktopApprovalPayload } from './sys.ts';
 import type { SpeakPayload } from './voice.ts';
 import type { CapabilityManifestPayload } from './capability.ts';
 import type {
@@ -30,7 +31,26 @@ import type {
 } from './nav.ts';
 import type { BatteryPayload, PosePayload } from './state.ts';
 import type { SchedFiredPayload, SchedWindowPayload } from './sched.ts';
-import type { SightingPayload } from './obs.ts';
+import type { CapturePayload, SightingPayload } from './obs.ts';
+import type {
+  ReminderDeletePayload,
+  ReminderListPayload,
+  ReminderSnapshotPayload,
+  ReminderSnoozePayload,
+  ReminderUpsertPayload,
+} from './reminder.ts';
+import type { ViewGrantPayload, ViewRequestPayload } from './view.ts';
+import type {
+  DockFeedbackPayload,
+  DockResultPayload,
+  DockStartPayload,
+  DockUndockPayload,
+  PatrolFeedbackPayload,
+  PatrolResultPayload,
+  PatrolStartPayload,
+  PatrolStopPayload,
+} from './dock.ts';
+import type { AlertAckPayload, AlertPayload } from './alert.ts';
 import type { FaultPayload } from './diag.ts';
 import type { MapSnapshotPayload, RegionConfirmPayload, RegionPayload, ZonePayload } from './map.ts';
 import type { MCPNotificationPayload, MCPRequestPayload, MCPResponsePayload } from './mcp.ts';
@@ -55,6 +75,7 @@ export interface TopicPayloadMap {
   'sys.devices': DevicesPayload;
   'sys.push_token': PushTokenPayload;
   'sys.audit': AuditRequestPayload;
+  'sys.desktop_approval': DesktopApprovalPayload;
   'voice.speak': SpeakPayload;
   'nav.goto': NavGotoPayload;
   'nav.cancel': NavCancelPayload;
@@ -65,6 +86,24 @@ export interface TopicPayloadMap {
   'sched.window': SchedWindowPayload;
   'sched.fired': SchedFiredPayload;
   'obs.sighting': SightingPayload;
+  'obs.capture': CapturePayload;
+  'reminder.list': ReminderListPayload;
+  'reminder.upsert': ReminderUpsertPayload;
+  'reminder.delete': ReminderDeletePayload;
+  'reminder.snooze': ReminderSnoozePayload;
+  'reminder.snapshot': ReminderSnapshotPayload;
+  'view.request': ViewRequestPayload;
+  'view.grant': ViewGrantPayload;
+  'dock.start': DockStartPayload;
+  'dock.undock': DockUndockPayload;
+  'dock.feedback': DockFeedbackPayload;
+  'dock.result': DockResultPayload;
+  'patrol.start': PatrolStartPayload;
+  'patrol.stop': PatrolStopPayload;
+  'patrol.feedback': PatrolFeedbackPayload;
+  'patrol.result': PatrolResultPayload;
+  'alert.update': AlertPayload;
+  'alert.ack': AlertAckPayload;
   'diag.fault': FaultPayload;
   'map.snapshot': MapSnapshotPayload;
   'region.upsert': RegionPayload;

@@ -33,6 +33,10 @@ export const HeartCapabilities = {
    * fire with the Brain gone (P4.2).
    */
   REMINDERS: 'reminders',
+  /** Walks a route of waypoints on command (`patrol.start`, H9.1). */
+  PATROL: 'patrol',
+  /** Serves the live camera to a ticket the Brain granted (`view.grant`, SIM.H7). LAN only in v1. */
+  CAMERA_VIEW: 'camera-view',
 } as const;
 
 /**

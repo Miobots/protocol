@@ -5,6 +5,8 @@
 
 import { Kind, ProtocolErrorCode, ProtocolErrorReason, type ExecutionStatus } from '../constants/index.ts';
 import type { AuditView } from '../topics/sys.ts';
+import type { ReminderView } from '../topics/reminder.ts';
+import type { LiveView } from '../topics/view.ts';
 
 export { Kind };
 
@@ -69,6 +71,15 @@ export interface AckPayload {
 
   /** The log and its verification, on the ACK to `sys.audit` (S5.2). */
   audit?: AuditView;
+
+  /** Every reminder and the recent firings, on the ACK to each `reminder.*` command (S3.1). */
+  reminders?: ReminderView;
+
+  /** Where the camera stream is served, on the Heart's ACK to `view.grant`. No ticket in it. */
+  stream_url?: string;
+
+  /** The stream's URL and the ticket to present, on the Brain's ACK to `view.request`. */
+  view?: LiveView;
 
   /** Additional structured diagnostic details. */
   details?: Record<string, unknown>;
