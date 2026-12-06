@@ -229,6 +229,11 @@ export interface PairedDevice {
   paired_at: string;
   /** Connected to the Brain right now. */
   online: boolean;
+  /**
+   * A human switched desktop approval on for this laptop from the phone (`sys.desktop_approval`).
+   * Absent means off.
+   */
+  desktop_approval?: boolean;
 }
 
 /**
@@ -250,9 +255,28 @@ export function isDevicesPayload(value: unknown): value is DevicesPayload {
       isText(device.device_id) &&
       isText(device.name) &&
       isText(device.paired_at) &&
-      typeof device.online === 'boolean') &&
+      typeof device.online === 'boolean' &&
+      (device.desktop_approval === undefined || typeof device.desktop_approval === 'boolean')) &&
     (value.killswitch_active === undefined || typeof value.killswitch_active === 'boolean')
   );
+}
+
+/**
+ * `sys.desktop_approval` — Synapse → Brain: let this paired laptop answer approvals, or stop it.
+ *
+ * A laptop is asked alongside the phone (BRAIN_DECISIONS 30) only when **both** hold: its hello
+ * offers the `desktop-approval` capability **and** a human switched it on here. The laptop's own
+ * claim is ignored without the switch — a device cannot grant itself the right to approve. And a
+ * laptop is only ever asked about calls that run **on itself**, never about another laptop's.
+ * Off by default; the state comes back to every app on `sys.devices` as `desktop_approval`.
+ */
+export interface DesktopApprovalPayload {
+  device_id: string;
+  enabled: boolean;
+}
+
+export function isDesktopApprovalPayload(value: unknown): value is DesktopApprovalPayload {
+  return isRecord(value) && isText(value.device_id) && typeof value.enabled === 'boolean';
 }
 
 /**

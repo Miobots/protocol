@@ -1,0 +1,22 @@
+{
+  "description": "patrol.start with an empty route",
+  "envelope": {
+    "msg_id": "01J6G7M8N9P0Q1R2S3T4U5W028",
+    "corr_id": "01J6G7M8N9P0Q1R2S3T4U5W028",
+    "t_mono_ns": "300028000000",
+    "t_wall_ms": 1796450428000,
+    "kind": "CMD",
+    "topic": "patrol.start",
+    "seq": 628,
+    "idem_key": "patrol.start-U5W028",
+    "payload": {
+      "patrol_id": "p1",
+      "waypoints": []
+    }
+  },
+  "expect": {
+    "parses": false,
+    "reason": "malformed",
+    "field": "payload"
+  }
+}

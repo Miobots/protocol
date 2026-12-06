@@ -1,0 +1,17 @@
+{
+  "description": "Valid dock.start: dock now",
+  "envelope": {
+    "msg_id": "01J6G7M8N9P0Q1R2S3T4U5W017",
+    "corr_id": "01J6G7M8N9P0Q1R2S3T4U5W017",
+    "t_mono_ns": "300017000000",
+    "t_wall_ms": 1796450417000,
+    "kind": "CMD",
+    "topic": "dock.start",
+    "seq": 617,
+    "idem_key": "dock.start-U5W017",
+    "payload": {}
+  },
+  "expect": {
+    "parses": true
+  }
+}

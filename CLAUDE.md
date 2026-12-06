@@ -22,9 +22,12 @@ reminder — and it waits in the outbox until delivered. Telemetry is a reading;
 pose is worse than no pose. **Classifying a new topic as `EVT` or `TELEM` is a real decision, made
 once, and it is what keeps the durable outbox tractable.**
 
-**Four `EVT` topics never queue**, because a stored copy is only ever stale: `sys.heartbeat` and
-`cap.manifest` are re-published on a timer, and `mcp.response` / `mcp.notification` answer a
-request that has already timed out. `queuesInOutbox(kind, topic)` is the one place that says so.
+**Ten `EVT` topics never queue**, because a stored copy is only ever stale: `sys.heartbeat`,
+`cap.manifest` and `sys.devices` are re-sent on a timer or on every connect; `nav.feedback`,
+`dock.feedback` and `patrol.feedback` are superseded by the next one and then by the result;
+`reminder.snapshot` and `alert.update` are re-sent to every app on connect; and `mcp.response` /
+`mcp.notification` answer a request that has already timed out. `queuesInOutbox(kind, topic)` is
+the one place that says so, and `conformance/outbox.json` holds every implementation to it.
 
 **An outbox is trimmed on `sys.receipt` and on nothing else** — never on send.
 
@@ -76,16 +79,16 @@ See the vault's `STATUS.md` for the project's state; this covers only what is tr
 **Every protocol task on the board is implemented and tested (P0.1–P5.2).**
 - Universal 10-field envelope format (`src/envelope/`)
 - Isolated JSON wire codec with strict runtime validation (`src/codec/`)
-- Topic registry — 26 topics, each bound to its payload type and its kind at compile time (`src/topics/registry.ts`, `TopicKind`)
+- Topic registry — 50 topics, each bound to its payload type and its kind at compile time (`src/topics/registry.ts`, `TopicKind`)
 - Runtime payload guards for the MCP topics and everything added since, in one table the codec reads (`PayloadGuards`). **The older topics — `sys.hello`, `voice.speak`, `nav.*`, `state.*`, `cap.manifest` — are still checked by their handlers, not by the codec.**
 - Shared capability IDs for both manifest halves (`src/topics/capability.ts`)
 - Teleop frames, deliberately not envelopes (`src/teleop/`, spec in `TELEOP.md`)
 - Canonical Fake Heart: heartbeat watchdog, jittered backoff, receiver-side idempotency and expiry, navigation, its own reminder schedule, an in-memory outbox, invented sightings, and the robot's half of `cap.manifest` on connect and every 10 s (`src/simulator/fake-heart.ts`)
-- 59 envelope vectors and 14 teleop vectors (`conformance/`) — both the TypeScript suite here and the Rust decoder tests in `miobots-heart/src/mio_gateway` read them
+- 129 envelope vectors, 22 outbox cases and 14 teleop vectors (`conformance/`) — both the TypeScript suite here and the Rust decoder tests in `miobots-heart/src/mio_gateway` read them
 - `bun run bench` — what the JSON codec costs; measured on a laptop, not yet on the Pi
 - `TEACHER.md` — a local study guide, gitignored
 
-**Not here yet:** Brain does not send `sys.receipt`, so today the Fake Heart re-sends every unconfirmed event on each reconnect. Nothing deletes a region or a zone.
+**Not here yet:** Nothing deletes a region or a zone. The Fake Heart does not yet answer `dock.*`, `patrol.*` or `view.grant`, or send `obs.capture`.
 
 **Consumers must re-run `bun install` after any change here** — a `file:` dependency is linked as per-file symlinks at install time.
 

@@ -1,0 +1,33 @@
+{
+  "description": "obs.capture whose image is 0 pixels high",
+  "envelope": {
+    "msg_id": "01J6G7M8N9P0Q1R2S3T4U5Y011",
+    "corr_id": "01J6G7M8N9P0Q1R2S3T4U5W012",
+    "t_mono_ns": "300012000000",
+    "t_wall_ms": 1796450412000,
+    "kind": "EVT",
+    "topic": "obs.capture",
+    "seq": 711,
+    "payload": {
+      "capture_id": "01J6CAP0000000000000000001",
+      "pose": [
+        3.1,
+        -0.4,
+        1.57
+      ],
+      "region_id": "living_room",
+      "image": {
+        "bytes": 184322,
+        "mime": "image/jpeg",
+        "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "width": 640,
+        "height": 0
+      }
+    }
+  },
+  "expect": {
+    "parses": false,
+    "reason": "malformed",
+    "field": "payload"
+  }
+}

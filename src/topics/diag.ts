@@ -14,7 +14,9 @@ export interface FaultPayload {
   subsystem: string;
   /**
    * `ENCODER_LEFT_NO_DATA`, never "the left encoder stopped". Prose from the robot could only ever
-   * be shown in the language the robot wrote it in.
+   * be shown in the language the robot wrote it in. The battery's, with `subsystem: "power"`:
+   * `BATTERY_LOW` (`warning`, it will dock on its own) and `BATTERY_CRITICAL` (`error`, it holds
+   * every goal, dock and patrol). Any code matching the pattern is valid; this list documents.
    */
   code: string;
   severity: FaultSeverity;
